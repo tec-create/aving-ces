@@ -667,6 +667,25 @@
 
   /* ---------- 라우터 ---------- */
   var seq = 0;
+  /* ---------- analytics ----------
+   * Vercel Web Analytics 커스텀 이벤트 (Pro: 이벤트당 속성 최대 2개).
+   * 해시 주소(#article-…)는 페이지뷰로 따로 잡히지 않으므로 화면 전환마다 이벤트를 보냅니다.
+   * 대시보드: Vercel → aving-ces → Analytics → Events
+   */
+  function track(name, data) {
+    try { if (window.va) window.va("event", { name: name, data: data }); } catch (e) { /* 분석 실패는 무시 */ }
+  }
+  function trackRoute(base, arg) {
+    if (base === "article") {
+      var a = byId[parseInt(arg, 10)];
+      track("Article View", { story: a ? a.id + " · " + String(a.t).slice(0, 90) : String(arg), edition: a ? "CES " + a.y : "unknown" });
+    }
+    else if (base === "year") track("Section View", { page: "CES " + (parseInt(arg, 10) || "latest") });
+    else if (base === "tag") track("Section View", { page: "Tag: " + (TAG_NAME[arg] || arg) });
+    else if (base === "video") track("Section View", { page: "Videos" + (arg ? " " + arg : "") });
+    else if (base === "latest" || base === "live") track("Section View", { page: base === "latest" ? "Latest" : "Live" });
+  }
+
   function route() {
     var h = decodeURIComponent(location.hash.replace(/^#/, ""));
     var i = h.indexOf("-"), base = i < 0 ? h : h.slice(0, i), arg = i < 0 ? "" : h.slice(i + 1);
@@ -684,6 +703,8 @@
     else if (base === "article") { out = articlePage(parseInt(arg, 10)); key = null; }
     else if (base === "search") { document.getElementById("hq").value = arg; out = searchPage(arg); key = null; }
     else { out = home(); key = ""; }
+
+    if (h) trackRoute(base, arg);
 
     var my = ++seq;
     Promise.resolve(out).then(function (html) {
@@ -745,6 +766,7 @@
   }
   // 기사 영상(storyId 있음)은 "Read the story" 링크를 보여 주고, Live Stage 영상(null)은 숨깁니다
   function playYt(yt, title, storyId) {
+    track("Video Play", { video: yt, story: storyId ? String(storyId) : "live" });
     lastFocus = document.activeElement;
     document.getElementById("player").innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + yt +
       '?autoplay=1&rel=0" title="' + esc(title) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
