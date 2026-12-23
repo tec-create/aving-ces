@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-21 09:46 KST",
+ "updated": "2026-12-23 10:48 KST",
  "sample": false,
- "total": 5468,
+ "total": 5469,
  "videos": 867,
  "years": [
   {
@@ -11,7 +11,7 @@
   },
   {
    "y": 2027,
-   "n": 373,
+   "n": 374,
    "v": 9
   },
   {
@@ -122,7 +122,7 @@
  ],
  "tags": {
   "awards": 160,
-  "pavilion": 45,
+  "pavilion": 46,
   "unveiled": 472,
   "interview": 36
  }
