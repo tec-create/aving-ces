@@ -76,6 +76,7 @@ GIF와 같은 방식(GitHub `tec-create/aving-ces` + Vercel `aving-ces`)입니�
 
 - 바로 실행: GitHub 저장소 → **Actions** → *Daily CES update* → **Run workflow**
 - 실행 결과·추가된 기사 목록: Actions 의 각 실행 기록 → *Find new CES articles* 단계
+- 제목이 COMEUP, MWC 처럼 다른 행사 이름으로 시작하는 기사는 넣지 않습니다. 행사 이름은 `tools/update_latest.py` 의 `OTHER_EVENTS` 목록에 추가합니다.
 - 자동으로 잘못 들어간 기사는 `source/auto/articles.json` 에서 그 줄을 지우고 `python tools/build_data.py` 후 커밋하면 됩니다.
 - 자동 추가분은 구글 시트와 따로 보관하므로, 시트를 다시 내려받아 `source/` 에 넣어도 사라지지 않습니다.
 - 봇이 매일 커밋하므로 **PC에서 작업하기 전에 항상 `git pull`** 을 먼저 하세요.

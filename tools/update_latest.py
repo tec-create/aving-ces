@@ -10,6 +10,7 @@ us.aving.net 새 CES 기사 자동 수집 (매일 GitHub Actions 에서 실행)
        - 제목에 CES 라는 단어가 있거나
        - 본문에 "CES 2027", "CES Innovation Awards 2027" 처럼 지금 사이트의 최신 CES 이상 연도가 나오면 CES 기사
        ("CES, MWC 같은 전시회" 처럼 이름만 비교로 나온 기사는 제외)
+       (제목이 COMEUP, MWC 처럼 다른 행사 이름으로 시작하는 기사도 제외 → 아래 OTHER_EVENTS)
   3. CES 기사는 제목·섹션·기자·날짜·대표이미지·YouTube·본문을 저장
        source/auto/articles.json     기사 목록 (build_data.py 가 구글 시트 목록과 합침)
        source/bodies/ces_body_auto.json  본문
@@ -35,6 +36,22 @@ MAX_ARTICLES = 150  # 한 번에 열어 볼 기사 수
 
 CES_WORD = re.compile(r"\bCES\b")
 CES_YEAR = re.compile(r"\bCES\s*(?:Innovation\s+Awards?\s*|Asia\s+|Unveiled\s+|in\s+(?:January\s+)?)?(20\d\d)\b", re.I)
+
+# 제목이 다른 행사 이름으로 시작하면 CES 기사로 보지 않음 ("COMEUP 2026 Media Stage: ... Ahead of CES 2027")
+# 새 행사가 생기면 아래 목록에 이름만 추가하세요.
+OTHER_EVENTS = [
+    "COMEUP", "MWC", "Mobile World Congress", "IFA", "KES", "Korea Electronics Show", "GITEX", "VivaTech",
+    "Viva Technology", "COMPUTEX", "Slush", "Web Summit", "Singapore FinTech Festival", "SFF",
+    "NextRise", "Smart City Expo", "World Smart City Expo", "SEMICON", "CEATEC", "MEDICA", "KIMES", "InterBattery",
+    "Seoul Mobility Show", "NRF", "Hannover Messe", "ISE", "InfoComm", "TechCrunch Disrupt", "SXSW", "G-STAR",
+]
+# 일반 단어와 겹치는 이름은 바로 뒤에 연도가 있을 때만 행사로 봄 ("FIX 2026" O, "FIX ..." X)
+OTHER_EVENTS_WITH_YEAR = ["FIX", "SWITCH", "TRY EVERYTHING"]
+OTHER_EVENT_HEAD = re.compile(
+    r"^\W*(?:20\d\d\s+)?(?:(?:%s)(?![A-Za-z])|(?:%s)\s*20\d\d\b)" % (
+        "|".join(map(re.escape, OTHER_EVENTS)), "|".join(map(re.escape, OTHER_EVENTS_WITH_YEAR))), re.I)
+# 목록에 없는 행사라도 제목이 [행사명 2026] 말머리로 시작하고 그 안에 CES 가 없으면 다른 행사로 봄
+OTHER_EVENT_TAG = re.compile(r"^\s*\[(?![^\]]*\bCES)[^\]]*[A-Za-z][^\]]*\b20\d\d\s*\]", re.I)
 YT = re.compile(r"(?:embed/|youtu\.be/|v=|shorts/)([\w-]{11})")
 
 
@@ -161,8 +178,15 @@ def parse_article(aid, html):
             "_blocks": blocks, "_text": text}
 
 
+def other_event(title):
+    """제목이 CES 가 아닌 다른 행사 이름으로 시작하는가"""
+    return bool(OTHER_EVENT_HEAD.search(title) or OTHER_EVENT_TAG.search(title))
+
+
 def ces_year(a, min_year):
     """CES 기사면 행사 연도, 아니면 None"""
+    if other_event(a["t"]):
+        return None
     m = CES_YEAR.search(a["t"])
     if m:
         return int(m.group(1))
@@ -226,6 +250,8 @@ def main():
             a["y"] = y
             added.append(a)
             print("  + [%d] CES %d  %s" % (aid, y, a["t"][:90]))
+        elif other_event(a["t"]):
+            print("  - [%d] 다른 행사 기사라 제외  %s" % (aid, a["t"][:90]))
     else:
         if new_ids:
             checked = max(checked, new_ids[-1])
